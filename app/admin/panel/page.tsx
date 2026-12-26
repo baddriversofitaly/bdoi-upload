@@ -33,14 +33,20 @@ type Submission = {
 const splitValues = (v: string | null) =>
   v ? v.split(',').map((x) => x.trim()).filter(Boolean) : []
 
-// Lista di base + voci personalizzate già usate in altre clip, in ordine alfabetico
-const buildOptions = (base: string[], used: (string | null)[]) => {
-  const customs = new Set<string>()
-  used.forEach((v) => splitValues(v).forEach((x) => { if (!base.includes(x)) customs.add(x) }))
-  return [...base, ...customs]
+// Lista di base + voci personalizzate (salvate in modo permanente + eventualmente già usate
+// in altre clip), senza doppioni e in ordine alfabetico
+const buildOptions = (base: string[], saved: string[], used: (string | null)[]) => {
+  const all = new Set<string>(base)
+  saved.forEach((x) => all.add(x))
+  used.forEach((v) => splitValues(v).forEach((x) => all.add(x)))
+  return [...all]
     .sort((a, b) => a.localeCompare(b, 'it'))
     .map((v) => ({ value: v, label: v }))
 }
+
+// Le voci personalizzate si dividono in due liste: "evento" e "utenti"
+// ("utenti" vale sia per "POV dashcam" sia per "Utenti coinvolti")
+type CustomCategory = 'evento' | 'utenti'
 
 const TAB_LABELS: Record<Status, string> = {
   da_valutare: 'Da valutare',
@@ -84,6 +90,8 @@ function AdminPanelContent() {
   const [zipping, setZipping] = useState(false)
   const [zipProgress, setZipProgress] = useState({ current: 0, total: 0 })
   const [deleting, setDeleting] = useState<{ current: number; total: number } | null>(null)
+  const [customEvents, setCustomEvents] = useState<string[]>([])
+  const [customUsers, setCustomUsers] = useState<string[]>([])
   const [filterEmail, setFilterEmail] = useState('')
   const [filterSeqFrom, setFilterSeqFrom] = useState('')
   const [filterSeqTo, setFilterSeqTo] = useState('')
@@ -190,18 +198,49 @@ function AdminPanelContent() {
     }
   }, [checkingSession, loadSubmissions])
 
-  // Opzioni dei menù: voci di base + eventuali voci personalizzate già usate, in ordine alfabetico
+  // Carica le voci personalizzate salvate in modo permanente (tabella custom_options).
+  // Se la tabella non esiste ancora, si va avanti senza: restano comunque le voci già usate dalle clip.
+  const loadCustomOptions = useCallback(async () => {
+    const { data, error } = await supabase.from('custom_options').select('category, label')
+    if (error || !data) {
+      console.error(error)
+      return
+    }
+    setCustomEvents(data.filter((r) => r.category === 'evento').map((r) => r.label))
+    setCustomUsers(data.filter((r) => r.category === 'utenti').map((r) => r.label))
+  }, [])
+
+  useEffect(() => {
+    if (!checkingSession) {
+      loadCustomOptions()
+    }
+  }, [checkingSession, loadCustomOptions])
+
+  // Salva una nuova voce personalizzata, così resta disponibile anche dopo aver chiuso
+  // la pagina e anche quando le clip che la usavano sono state eliminate.
+  const saveCustomOption = async (category: CustomCategory, label: string) => {
+    const setList = category === 'evento' ? setCustomEvents : setCustomUsers
+    setList((prev) => (prev.includes(label) ? prev : [...prev, label]))
+
+    const { error } = await supabase.from('custom_options').insert({ category, label })
+    // 23505 = voce già presente: va bene così
+    if (error && error.code !== '23505') {
+      console.error(error)
+    }
+  }
+
+  // Opzioni dei menù: voci di base + voci personalizzate, in ordine alfabetico
   const violationOptions = useMemo(
-    () => buildOptions(VIOLATION_TYPES, submissions.map((s) => s.violation_type)),
-    [submissions]
+    () => buildOptions(VIOLATION_TYPES, customEvents, submissions.map((s) => s.violation_type)),
+    [submissions, customEvents]
   )
   const vehicleOptions = useMemo(
     () =>
-      buildOptions(VEHICLE_TYPES, [
+      buildOptions(VEHICLE_TYPES, customUsers, [
         ...submissions.map((s) => s.vehicle_type),
         ...submissions.map((s) => s.pov_dashcam),
       ]),
-    [submissions]
+    [submissions, customUsers]
   )
 
   // Durante l'eliminazione avvisa se si prova a chiudere/ricaricare la pagina
@@ -810,6 +849,7 @@ function AdminPanelContent() {
                     multiple
                     allowCustom
                     options={violationOptions}
+                    onCustomAdded={(label) => saveCustomOption('evento', label)}
                     value={splitValues(s.violation_type)}
                     onChange={(values) => updateClassification(s, 'violation_type', values.join(', '))}
                     placeholder="Non specificato"
@@ -822,6 +862,7 @@ function AdminPanelContent() {
                     multiple
                     allowCustom
                     options={vehicleOptions}
+                    onCustomAdded={(label) => saveCustomOption('utenti', label)}
                     value={splitValues(s.pov_dashcam)}
                     onChange={(values) => updateClassification(s, 'pov_dashcam', values.join(', '))}
                     placeholder="Non specificato"
@@ -834,6 +875,7 @@ function AdminPanelContent() {
                     multiple
                     allowCustom
                     options={vehicleOptions}
+                    onCustomAdded={(label) => saveCustomOption('utenti', label)}
                     value={splitValues(s.vehicle_type)}
                     onChange={(values) => updateClassification(s, 'vehicle_type', values.join(', '))}
                     placeholder="Non specificato"

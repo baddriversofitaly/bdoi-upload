@@ -12,6 +12,7 @@ type SingleProps = {
   variant?: 'light' | 'white'
   multiple?: false
   allowCustom?: boolean
+  onCustomAdded?: (label: string) => void
 }
 
 type MultiProps = {
@@ -22,6 +23,7 @@ type MultiProps = {
   variant?: 'light' | 'white'
   multiple: true
   allowCustom?: boolean
+  onCustomAdded?: (label: string) => void
 }
 
 export default function SearchableSelect(props: SingleProps | MultiProps) {
@@ -59,6 +61,8 @@ export default function SearchableSelect(props: SingleProps | MultiProps) {
     !options.some((o) => o.label.toLowerCase() === customValue.toLowerCase())
 
   const handleAddCustom = () => {
+    // Avvisa chi usa il componente, che può salvare la nuova voce in modo permanente
+    props.onCustomAdded?.(customValue)
     if (props.multiple) {
       if (!props.value.includes(customValue)) props.onChange([...props.value, customValue])
       setQuery('')

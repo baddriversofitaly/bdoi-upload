@@ -7,6 +7,9 @@ const VIOLATION_TYPES_RAW = [
   'Evento atmosferico',
   'Forze dell\'ordine',
   'Guida pericolosa',
+  'Mancato uso degli indicatori di direzione',
+  'Near miss',
+  'Perdita di carico',
   'Intralcio alla circolazione',
   'Road rage',
   'Segnaletica inadeguata',
@@ -40,12 +43,15 @@ export const VEHICLE_TYPES = sortAlpha([
   'Camion',
   'Camper/caravan',
   'Furgone',
+  'Mezzo agricolo',
   'Monopattino',
   'Moto/scooter',
   'Pedone',
 ])
 
-// Le 107 sigle ufficiali delle province italiane, in ordine alfabetico per nome provincia
+// Province italiane aggiornate al nuovo assetto della Sardegna (DPR 183/2026, in vigore dal 28/10/2026):
+// "Sud Sardegna" non esiste più; la sigla SU è ora del Sulcis Iglesiente, e tornano VS, OG e OT.
+// L'ordine alfabetico finale lo decide PROVINCE_OPTIONS qui sotto.
 export const PROVINCES: { code: string; name: string }[] = [
   { code: 'AG', name: 'Agrigento' },
   { code: 'AL', name: 'Alessandria' },
@@ -85,6 +91,7 @@ export const PROVINCES: { code: string; name: string }[] = [
   { code: 'FG', name: 'Foggia' },
   { code: 'FC', name: 'Forlì-Cesena' },
   { code: 'FR', name: 'Frosinone' },
+  { code: 'OT', name: 'Gallura Nord-Est Sardegna' },
   { code: 'GE', name: 'Genova' },
   { code: 'GO', name: 'Gorizia' },
   { code: 'GR', name: 'Grosseto' },
@@ -102,6 +109,7 @@ export const PROVINCES: { code: string; name: string }[] = [
   { code: 'MN', name: 'Mantova' },
   { code: 'MS', name: 'Massa-Carrara' },
   { code: 'MT', name: 'Matera' },
+  { code: 'VS', name: 'Medio Campidano' },
   { code: 'ME', name: 'Messina' },
   { code: 'MI', name: 'Milano' },
   { code: 'MO', name: 'Modena' },
@@ -109,6 +117,7 @@ export const PROVINCES: { code: string; name: string }[] = [
   { code: 'NA', name: 'Napoli' },
   { code: 'NO', name: 'Novara' },
   { code: 'NU', name: 'Nuoro' },
+  { code: 'OG', name: 'Ogliastra' },
   { code: 'OR', name: 'Oristano' },
   { code: 'PD', name: 'Padova' },
   { code: 'PA', name: 'Palermo' },
@@ -137,7 +146,7 @@ export const PROVINCES: { code: string; name: string }[] = [
   { code: 'SI', name: 'Siena' },
   { code: 'SR', name: 'Siracusa' },
   { code: 'SO', name: 'Sondrio' },
-  { code: 'SU', name: 'Sud Sardegna' },
+  { code: 'SU', name: 'Sulcis Iglesiente' },
   { code: 'TA', name: 'Taranto' },
   { code: 'TE', name: 'Teramo' },
   { code: 'TR', name: 'Terni' },
